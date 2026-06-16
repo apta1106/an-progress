@@ -638,60 +638,174 @@ function isiSelectAkun(selectId, selected) {
 /* ===================================================
    RENDER: WISHLIST
    =================================================== */
+
+/**
+ * Ambil src gambar wishlist:
+ * - Jika base64 (data:image/...) → langsung pakai
+ * - Jika URL lama (http/https) → tetap pakai (kompatibilitas)
+ * - Jika kosong → return null (tampilkan placeholder)
+ */
+function getWishlistImgSrc(w) {
+  const g = w.gambar || w.gambarBase64 || '';
+  if (!g) return null;
+  // base64 data URL atau URL http/https
+  return g;
+}
+
 function renderWishlist() {
   const container = document.getElementById('wishlist-grid');
   if (APP.wishlist.length === 0) {
-    container.innerHTML = `<p class="empty-state">Wishlist kamu masih kosong.</p>`;
+    container.innerHTML = `<p class="empty-state">Wishlist kamu masih kosong.<br><span style="font-size:12px">Klik "+ Tambah Keinginan" dan upload foto barang impianmu!</span></p>`;
     return;
   }
-  container.innerHTML = APP.wishlist.map(w => `
-    <div class="wishlist-item ${w.status==='dibeli'?'bought':''}">
-      <div class="wishlist-img">${w.gambar?`<img src="${escHtml(w.gambar)}" alt="${escHtml(w.nama)}" onerror="this.parentElement.textContent='🛍️'">` : '🛍️'}</div>
+
+  container.innerHTML = APP.wishlist.map(w => {
+    const src = getWishlistImgSrc(w);
+    const imgHtml = src
+      ? `<img src="${src}" alt="${escHtml(w.nama)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+      : '';
+    const placeholderStyle = src ? 'display:none' : 'display:flex';
+
+    return `<div class="wishlist-item ${w.status==='dibeli'?'bought':''}">
+      <div class="wishlist-img">
+        ${imgHtml}
+        <div class="wishlist-img-placeholder" style="${placeholderStyle}">🛍️</div>
+        ${w.status==='dibeli' ? '<div class="wishlist-bought-ribbon">✓ Dibeli</div>' : ''}
+      </div>
       <div class="wishlist-body">
         <div class="wishlist-name">${escHtml(w.nama)}</div>
-        <div class="wishlist-spec">${escHtml(w.spesifikasi||'')}</div>
+        ${w.spesifikasi ? `<div class="wishlist-spec">${escHtml(w.spesifikasi)}</div>` : ''}
         <div class="wishlist-price">${formatRp(w.harga)}</div>
-        ${w.status==='dibeli'?`<span class="wishlist-status">✓ Sudah Dibeli</span>`:''}
       </div>
       <div class="wishlist-footer">
-        ${w.status!=='dibeli'?`<button class="btn-primary" style="flex:1;font-size:12px;padding:6px" data-buy="${w.id}">Beli</button>`:''}
+        ${w.status !== 'dibeli'
+          ? `<button class="btn-primary" style="flex:1;font-size:12px;padding:6px 10px" data-buy="${w.id}">🛒 Beli</button>`
+          : `<span style="font-size:12px;color:var(--clr-success);font-weight:700;flex:1">✓ Sudah Dibeli</span>`}
         <button class="btn-icon-sm" data-edit-wish="${w.id}" title="Edit">✎</button>
         <button class="btn-icon-sm danger" data-del-wish="${w.id}" title="Hapus">✕</button>
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 
-  container.querySelectorAll('[data-buy]').forEach(el=>el.addEventListener('click',()=>bukaModalBeli(el.dataset.buy)));
-  container.querySelectorAll('[data-edit-wish]').forEach(el=>el.addEventListener('click',()=>editWishlist(el.dataset.editWish)));
-  container.querySelectorAll('[data-del-wish]').forEach(el=>el.addEventListener('click',()=>hapusWishlist(el.dataset.delWish)));
+  container.querySelectorAll('[data-buy]').forEach(el => el.addEventListener('click', () => bukaModalBeli(el.dataset.buy)));
+  container.querySelectorAll('[data-edit-wish]').forEach(el => el.addEventListener('click', () => editWishlist(el.dataset.editWish)));
+  container.querySelectorAll('[data-del-wish]').forEach(el => el.addEventListener('click', () => hapusWishlist(el.dataset.delWish)));
+}
+
+/* ----- RESET UI UPLOAD FOTO WISHLIST ----- */
+function resetWishlistUploadUI() {
+  const preview = document.getElementById('wishlist-img-preview');
+  const placeholder = document.getElementById('wishlist-upload-placeholder');
+  const btnRemove = document.getElementById('btn-remove-wishlist-img');
+  const dataInput = document.getElementById('wishlist-img-data');
+  const fileInput = document.getElementById('wishlist-file-input');
+
+  if (preview) { preview.src = ''; preview.classList.add('hidden'); }
+  if (placeholder) placeholder.style.display = 'flex';
+  if (btnRemove) btnRemove.classList.add('hidden');
+  if (dataInput) dataInput.value = '';
+  if (fileInput) fileInput.value = '';
+}
+
+/* ----- SET PREVIEW GAMBAR WISHLIST ----- */
+function setWishlistPreview(src) {
+  const preview = document.getElementById('wishlist-img-preview');
+  const placeholder = document.getElementById('wishlist-upload-placeholder');
+  const btnRemove = document.getElementById('btn-remove-wishlist-img');
+
+  if (!src) { resetWishlistUploadUI(); return; }
+
+  if (preview) { preview.src = src; preview.classList.remove('hidden'); }
+  if (placeholder) placeholder.style.display = 'none';
+  if (btnRemove) btnRemove.classList.remove('hidden');
+  document.getElementById('wishlist-img-data').value = src;
+}
+
+/* ----- KONVERSI FILE KE BASE64 ----- */
+function fileKeBase64(file) {
+  return new Promise((resolve, reject) => {
+    // Validasi ukuran maks 5MB
+    if (file.size > 5 * 1024 * 1024) {
+      reject(new Error('Ukuran foto maksimal 5MB!'));
+      return;
+    }
+    // Validasi tipe
+    if (!file.type.startsWith('image/')) {
+      reject(new Error('File harus berupa gambar!'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.onerror = () => reject(new Error('Gagal membaca file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ----- PROSES GAMBAR WISHLIST (resize agar hemat storage) ----- */
+function prosesGambarWishlist(file) {
+  return new Promise((resolve, reject) => {
+    fileKeBase64(file)
+      .then(base64 => {
+        // Resize menggunakan canvas agar tidak terlalu besar di LocalStorage
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX_W = 600, MAX_H = 600;
+          let w = img.width, h = img.height;
+          // Scale down jika lebih besar dari max
+          if (w > MAX_W || h > MAX_H) {
+            const ratio = Math.min(MAX_W / w, MAX_H / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          // Kompres ke JPEG 80%
+          resolve(canvas.toDataURL('image/jpeg', 0.80));
+        };
+        img.onerror = () => reject(new Error('Gagal memuat gambar.'));
+        img.src = base64;
+      })
+      .catch(reject);
+  });
 }
 
 function editWishlist(id) {
-  const w = APP.wishlist.find(x=>x.id===id);
+  const w = APP.wishlist.find(x => x.id === id);
   if (!w) return;
   document.getElementById('modal-wishlist-title').textContent = 'Edit Wishlist';
   document.getElementById('wishlist-id-input').value = w.id;
-  document.getElementById('wishlist-img-input').value = w.gambar||'';
   document.getElementById('wishlist-name-input').value = w.nama;
-  document.getElementById('wishlist-spec-input').value = w.spesifikasi||'';
+  document.getElementById('wishlist-spec-input').value = w.spesifikasi || '';
   document.getElementById('wishlist-price-input').value = w.harga;
+
+  // Muat gambar yang ada ke preview (base64 atau URL lama)
+  const src = getWishlistImgSrc(w);
+  if (src) {
+    setWishlistPreview(src);
+  } else {
+    resetWishlistUploadUI();
+  }
   bukaModal('modal-wishlist');
 }
 
 function hapusWishlist(id) {
   konfirmasi('Hapus item wishlist ini?', () => {
-    const w = APP.wishlist.find(x=>x.id===id);
-    APP.wishlist = APP.wishlist.filter(x=>x.id!==id);
+    const w = APP.wishlist.find(x => x.id === id);
+    APP.wishlist = APP.wishlist.filter(x => x.id !== id);
     simpanData();
     renderWishlist();
-    logAktivitas('wishlist', `Wishlist dihapus: "${w?.nama||''}"`);
+    logAktivitas('wishlist', `Wishlist dihapus: "${w?.nama || ''}"`);
     showToast('Wishlist dihapus.', 'default');
   });
 }
 
 function bukaModalBeli(id) {
-  const w = APP.wishlist.find(x=>x.id===id);
+  const w = APP.wishlist.find(x => x.id === id);
   if (!w) return;
-  document.getElementById('buy-confirm-text').innerHTML = `Beli <strong>${escHtml(w.nama)}</strong> seharga <strong>${formatRp(w.harga)}</strong>?`;
+  document.getElementById('buy-confirm-text').innerHTML =
+    `Beli <strong>${escHtml(w.nama)}</strong> seharga <strong>${formatRp(w.harga)}</strong>?`;
   document.getElementById('buy-wishlist-id').value = id;
   isiSelectAkun('buy-account-select', '');
   bukaModal('modal-buy-wishlist');
@@ -1244,12 +1358,21 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   /* ----- MODAL BACKDROP & TOMBOL TUTUP MODAL ----- */
-  document.getElementById('modal-backdrop').addEventListener('click', tutupSemuaModal);
+  document.getElementById('modal-backdrop').addEventListener('click', () => {
+    tutupSemuaModal();
+    resetWishlistUploadUI();
+  });
   document.querySelectorAll('.modal-close').forEach(btn => {
-    btn.addEventListener('click', () => tutupModal(btn.dataset.modal));
+    btn.addEventListener('click', () => {
+      tutupModal(btn.dataset.modal);
+      if (btn.dataset.modal === 'modal-wishlist') resetWishlistUploadUI();
+    });
   });
   document.querySelectorAll('[data-modal]').forEach(btn => {
-    btn.addEventListener('click', () => tutupModal(btn.dataset.modal));
+    btn.addEventListener('click', () => {
+      tutupModal(btn.dataset.modal);
+      if (btn.dataset.modal === 'modal-wishlist') resetWishlistUploadUI();
+    });
   });
 
   /* ----- KONFIRMASI ----- */
@@ -1435,27 +1558,95 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-add-wishlist').addEventListener('click', () => {
     document.getElementById('modal-wishlist-title').textContent = 'Tambah Wishlist';
     document.getElementById('wishlist-id-input').value = '';
-    document.getElementById('wishlist-img-input').value = '';
     document.getElementById('wishlist-name-input').value = '';
     document.getElementById('wishlist-spec-input').value = '';
     document.getElementById('wishlist-price-input').value = '';
+    resetWishlistUploadUI();
     bukaModal('modal-wishlist');
+  });
+
+  /* ----- WISHLIST: PILIH FILE DARI INPUT ----- */
+  document.getElementById('wishlist-file-input').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      showToast('Memproses gambar...', 'default', 1500);
+      const base64 = await prosesGambarWishlist(file);
+      setWishlistPreview(base64);
+      showToast('Foto berhasil dimuat!', 'success', 2000);
+    } catch (err) {
+      showToast(err.message || 'Gagal memuat foto.', 'error');
+    }
+    // Reset input file agar bisa pilih file sama lagi
+    e.target.value = '';
+  });
+
+  /* ----- WISHLIST: KLIK AREA PREVIEW -> TRIGGER FILE INPUT ----- */
+  document.getElementById('wishlist-upload-preview').addEventListener('click', e => {
+    // Klik pada area preview (bukan tombol lain) membuka file picker
+    if (e.target.closest('#btn-remove-wishlist-img')) return;
+    document.getElementById('wishlist-file-input').click();
+  });
+
+  /* ----- WISHLIST: HAPUS FOTO ----- */
+  document.getElementById('btn-remove-wishlist-img').addEventListener('click', e => {
+    e.stopPropagation();
+    resetWishlistUploadUI();
+    showToast('Foto dihapus.', 'default', 1500);
+  });
+
+  /* ----- WISHLIST: DRAG & DROP ----- */
+  const dropZone = document.getElementById('wishlist-drop-zone');
+
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+  dropZone.addEventListener('dragleave', e => {
+    if (!dropZone.contains(e.relatedTarget)) {
+      dropZone.classList.remove('drag-over');
+    }
+  });
+  dropZone.addEventListener('drop', async e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    try {
+      showToast('Memproses gambar...', 'default', 1500);
+      const base64 = await prosesGambarWishlist(file);
+      setWishlistPreview(base64);
+      showToast('Foto berhasil dimuat!', 'success', 2000);
+    } catch (err) {
+      showToast(err.message || 'Gagal memuat foto.', 'error');
+    }
   });
 
   /* ----- WISHLIST: SIMPAN ----- */
   document.getElementById('btn-save-wishlist').addEventListener('click', () => {
     const nama = document.getElementById('wishlist-name-input').value.trim();
     if (!nama) { showToast('Nama barang wajib diisi!', 'error'); return; }
+
     const id = document.getElementById('wishlist-id-input').value;
+    const gambarBase64 = document.getElementById('wishlist-img-data').value || '';
+
     const data = {
-      gambar: document.getElementById('wishlist-img-input').value.trim(),
+      // Simpan ke field 'gambar' agar kompatibel dengan sistem lama
+      gambar: gambarBase64,
       nama,
       spesifikasi: document.getElementById('wishlist-spec-input').value.trim(),
       harga: Number(document.getElementById('wishlist-price-input').value) || 0,
     };
+
     if (id) {
-      const idx = APP.wishlist.findIndex(x=>x.id===id);
-      if (idx !== -1) APP.wishlist[idx] = { ...APP.wishlist[idx], ...data };
+      const idx = APP.wishlist.findIndex(x => x.id === id);
+      if (idx !== -1) {
+        // Jika tidak ada gambar baru di-upload, pertahankan gambar lama
+        if (!gambarBase64 && APP.wishlist[idx].gambar) {
+          data.gambar = APP.wishlist[idx].gambar;
+        }
+        APP.wishlist[idx] = { ...APP.wishlist[idx], ...data };
+      }
       showToast('Wishlist diperbarui!', 'success');
       logAktivitas('wishlist', `Wishlist diperbarui: "${nama}"`);
     } else {
@@ -1463,7 +1654,11 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('Wishlist ditambahkan!', 'success');
       logAktivitas('wishlist', `Wishlist baru: "${nama}" (${formatRp(data.harga)})`);
     }
-    simpanData(); tutupModal('modal-wishlist'); renderWishlist();
+
+    simpanData();
+    tutupModal('modal-wishlist');
+    resetWishlistUploadUI();
+    renderWishlist();
   });
 
   /* ----- BELI WISHLIST: KONFIRMASI ----- */

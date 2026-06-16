@@ -4,7 +4,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AN Progress — Personal Life OS</title>
+
+  <!-- ===== PWA META TAGS ===== -->
+  <meta name="description" content="Personal Life Operating System untuk mengelola kehidupan, produktivitas, keuangan, dan target hidup." />
+  <meta name="theme-color" content="#3B82F6" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AN Progress" />
+  <meta name="msapplication-TileColor" content="#3B82F6" />
+  <meta name="msapplication-TileImage" content="icons/icon-144.png" />
+
+  <!-- ===== MANIFEST ===== -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- ===== ICONS ===== -->
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png" />
+  <link rel="apple-touch-icon" sizes="144x144" href="icons/icon-144.png" />
+  <link rel="apple-touch-icon" sizes="128x128" href="icons/icon-128.png" />
+  <link rel="apple-touch-icon" sizes="96x96"  href="icons/icon-96.png" />
+  <link rel="apple-touch-icon" sizes="72x72"  href="icons/icon-72.png" />
+
+  <!-- ===== STYLESHEET ===== -->
   <link rel="stylesheet" href="style.css" />
+
   <!-- Chart.js untuk grafik -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
@@ -650,23 +676,48 @@
 
   <!-- ===== MODAL: WISHLIST ===== -->
   <div class="modal hidden" id="modal-wishlist">
-    <div class="modal-box">
+    <div class="modal-box modal-box-wishlist">
       <div class="modal-header">
         <h3 id="modal-wishlist-title">Tambah Wishlist</h3>
         <button class="modal-close" data-modal="modal-wishlist">&#10005;</button>
       </div>
       <div class="modal-body">
+
+        <!-- UPLOAD FOTO -->
         <div class="form-group">
-          <label>Foto Barang (URL atau upload)</label>
-          <input type="text" id="wishlist-img-input" placeholder="https://..." />
+          <label>Foto Barang</label>
+          <div class="wishlist-upload-area" id="wishlist-drop-zone">
+            <!-- Preview gambar -->
+            <div class="wishlist-upload-preview" id="wishlist-upload-preview">
+              <div class="wishlist-upload-placeholder" id="wishlist-upload-placeholder">
+                <span class="upload-icon">📷</span>
+                <span class="upload-text">Klik atau seret foto ke sini</span>
+                <span class="upload-subtext">JPG, PNG, WEBP · Maks 5MB</span>
+              </div>
+              <img id="wishlist-img-preview" src="" alt="Preview" class="hidden" />
+            </div>
+            <!-- Tombol aksi foto -->
+            <div class="wishlist-upload-actions">
+              <label for="wishlist-file-input" class="btn-upload-photo">
+                📁 Pilih Foto
+              </label>
+              <button type="button" class="btn-upload-remove hidden" id="btn-remove-wishlist-img">
+                ✕ Hapus Foto
+              </button>
+            </div>
+            <input type="file" id="wishlist-file-input" accept="image/*" style="display:none" />
+          </div>
+          <!-- Simpan base64 hasil konversi -->
+          <input type="hidden" id="wishlist-img-data" />
         </div>
+
         <div class="form-group">
           <label>Nama Barang</label>
-          <input type="text" id="wishlist-name-input" placeholder="Nama barang..." />
+          <input type="text" id="wishlist-name-input" placeholder="Nama barang yang kamu inginkan..." />
         </div>
         <div class="form-group">
           <label>Spesifikasi</label>
-          <textarea id="wishlist-spec-input" placeholder="Spesifikasi atau deskripsi..." rows="2"></textarea>
+          <textarea id="wishlist-spec-input" placeholder="Warna, ukuran, model, atau catatan lainnya..." rows="2"></textarea>
         </div>
         <div class="form-group">
           <label>Harga (Rp)</label>
@@ -676,7 +727,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn-secondary" data-modal="modal-wishlist">Batal</button>
-        <button class="btn-primary" id="btn-save-wishlist">Simpan</button>
+        <button class="btn-primary" id="btn-save-wishlist">Simpan ke Wishlist</button>
       </div>
     </div>
   </div>

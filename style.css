@@ -698,12 +698,42 @@ body.dark-mode .summary-card.balance { background: rgba(59,130,246,0.1); border-
 .wishlist-item:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
 .wishlist-item.bought { opacity: 0.65; }
 .wishlist-img {
-  width: 100%; aspect-ratio: 16/10;
-  object-fit: cover; background: var(--clr-surface-2);
+  width: 100%;
+  aspect-ratio: 16/10;
+  background: var(--clr-surface-2);
   display: flex; align-items: center; justify-content: center;
   font-size: 36px; color: var(--clr-text-3);
+  overflow: hidden;
+  position: relative;
 }
-.wishlist-img img { width: 100%; height: 100%; object-fit: cover; }
+.wishlist-img img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.3s ease;
+}
+.wishlist-item:hover .wishlist-img img { transform: scale(1.04); }
+
+.wishlist-img-placeholder {
+  width: 100%; height: 100%;
+  align-items: center; justify-content: center;
+  font-size: 40px;
+  color: var(--clr-text-3);
+  background: var(--clr-surface-2);
+  position: absolute; inset: 0;
+}
+
+/* Ribbon "Sudah Dibeli" di atas thumbnail */
+.wishlist-bought-ribbon {
+  position: absolute; top: 8px; left: 8px;
+  background: var(--clr-success);
+  color: #fff;
+  font-size: 10px; font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 99px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  pointer-events: none;
+}
 .wishlist-body { padding: var(--sp-md); flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .wishlist-name { font-size: 14px; font-weight: 700; }
 .wishlist-spec { font-size: 12px; color: var(--clr-text-2); flex: 1; }
@@ -717,6 +747,101 @@ body.dark-mode .summary-card.balance { background: rgba(59,130,246,0.1); border-
   padding: var(--sp-sm) var(--sp-md);
   border-top: 1px solid var(--clr-border);
   display: flex; gap: var(--sp-sm);
+}
+
+/* ===== WISHLIST UPLOAD AREA ===== */
+.modal-box-wishlist { max-width: 500px; }
+
+.wishlist-upload-area {
+  border: 2px dashed var(--clr-border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  transition: border-color var(--transition), background var(--transition);
+  background: var(--clr-surface-2);
+}
+.wishlist-upload-area.drag-over {
+  border-color: var(--clr-primary);
+  background: var(--clr-primary-lt);
+}
+
+.wishlist-upload-preview {
+  position: relative;
+  width: 100%;
+  min-height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.wishlist-upload-preview:hover .wishlist-upload-placeholder { opacity: 0.8; }
+
+.wishlist-upload-placeholder {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 6px; padding: var(--sp-lg);
+  transition: opacity var(--transition);
+}
+.upload-icon { font-size: 36px; line-height: 1; }
+.upload-text { font-size: 13px; font-weight: 600; color: var(--clr-text-2); }
+.upload-subtext { font-size: 11px; color: var(--clr-text-3); }
+
+#wishlist-img-preview {
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  display: block;
+  background: var(--clr-surface);
+}
+#wishlist-img-preview.hidden { display: none !important; }
+
+.wishlist-upload-actions {
+  display: flex; gap: var(--sp-sm);
+  padding: var(--sp-sm) var(--sp-md);
+  border-top: 1px solid var(--clr-border);
+  background: var(--clr-surface);
+  align-items: center;
+}
+.btn-upload-photo {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px;
+  background: var(--clr-primary-lt);
+  border: 1px solid var(--clr-primary);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font-size: 13px; font-weight: 600;
+  color: var(--clr-primary);
+  transition: background var(--transition);
+  white-space: nowrap;
+}
+.btn-upload-photo:hover { background: var(--clr-primary); color: #fff; }
+
+.btn-upload-remove {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px;
+  background: #FEE2E2;
+  border: 1px solid #FECACA;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font-size: 13px; font-weight: 600;
+  color: var(--clr-danger);
+  transition: background var(--transition);
+  white-space: nowrap;
+}
+.btn-upload-remove:hover { background: var(--clr-danger); color: #fff; }
+
+/* Progress upload */
+.wishlist-upload-progress {
+  width: 100%;
+  height: 3px;
+  background: var(--clr-border);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.wishlist-upload-progress-bar {
+  height: 100%;
+  background: var(--clr-primary);
+  border-radius: 99px;
+  transition: width 0.3s ease;
 }
 
 /* ===== INVENTORY ===== */
